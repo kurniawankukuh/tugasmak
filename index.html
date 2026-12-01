@@ -381,9 +381,9 @@ function loginView(){
     <h1>Sistem Evaluasi Kinerja Video</h1>
     <p class="sub">Decision Support System untuk pemantauan kinerja video Channel Cetakgol IDN.</p>
     <label for="lu">Username</label>
-    <input class="in" id="lu" data-l="u" value="${esc(f.u)}" autocomplete="off">
+    <input class="in" id="lu" data-l="u" value="${esc(f.u)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="contoh: manager atau penulis1">
     <label for="lp">Password</label>
-    <div class="pw"><input class="in" id="lp" data-l="p" type="${S.ui.pw?'text':'password'}" value="${esc(f.p)}" autocomplete="off">
+    <div class="pw"><input class="in" id="lp" data-l="p" type="${S.ui.pw?'text':'password'}" value="${esc(f.p)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
       <button type="button" class="eye" data-act="eye" aria-label="${S.ui.pw?'Sembunyikan':'Tampilkan'} password">${ic(S.ui.pw?'eyeoff':'eye')}</button></div>
     ${S.loginErr?`<div class="err" role="alert">${esc(S.loginErr)}</div>`:''}
     <button class="btn block" type="submit">Login</button>
@@ -870,9 +870,10 @@ document.addEventListener('submit',e=>{
   e.preventDefault();
   const id=e.target.id;
   if(id==='loginForm'){
-    const f=S.loginF, u=USERS[f.u.trim().toLowerCase()];
+    /* toleran: huruf besar/kecil, spasi, dan "manajer" = "manager" */
+    const f=S.loginF, uk=f.u.toLowerCase().replace(/\s+/g,'').replace(/^manajer$/,'manager'), u=USERS[uk];
     if(!f.u.trim()||!f.p){ S.loginErr='Masukkan username dan password.'; render(); return; }
-    if(!u || u.pw!==f.p){ S.loginErr='Username atau password salah.'; render(); return; }
+    if(!u || u.pw.toLowerCase()!==f.p.trim().toLowerCase()){ S.loginErr='Username atau password salah.'; render(); return; }
     S.user=u.role; S.uname=u.name; S.editId=null; S.ui.imp=false; S.loginErr=''; S.loginF={u:'',p:''}; S.page='dashboard'; render(); return;
   }
   if(id==='vidForm'){
