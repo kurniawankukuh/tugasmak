@@ -409,6 +409,8 @@ const chip = ok => `<span class="chip ${ok?'ok':'bad'}">${ok?'Berhasil':'Tidak B
 const waitChip = v => `<span class="chip wait" title="Data lengkap mulai ${tgl(readyOn(v))}">Menunggu Data (H+7)</span>`;
 const stChip = (v,c) => c.mature ? chip(c.ok) : waitChip(v);
 
+/* Tombol Edit/Hapus per video, khusus manager (Dashboard & Input Data Video) */
+const aksiCell = v => `<td class="r" style="white-space:nowrap"><button class="btn soft sm" data-act="edit" data-id="${v.id}" aria-label="Ubah ${esc(v.title||v.vid)}">${ic('edit')}Edit</button> <button class="btn danger sm" data-act="del" data-id="${v.id}" aria-label="Hapus ${esc(v.title||v.vid)}">${ic('trash')}Hapus</button></td>`;
 /* ---------- dashboard ---------- */
 function dashboard(){
   const list=dashList(), st=stat(list), t=S.ui.dType, p=S.ui.dPer;
@@ -417,7 +419,7 @@ function dashboard(){
   const popts = t==='bulanan'? ms.map(m=>opt(m,perLabel(m),p)) : t==='triwulan'? qs.map(q=>opt(q,qLabel(q),p)) : ys.map(y=>opt(y,y,p));
   const sorted = [...list].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id), mgr=isMgr();
   const latest = sorted.slice(0, mgr?S.ui.dShow:5);
-  const actCell = v => mgr?`<td class="r" style="white-space:nowrap"><button class="btn soft sm" data-act="edit" data-id="${v.id}" aria-label="Ubah ${esc(v.title||v.vid)}">${ic('edit')}Edit</button> <button class="btn danger sm" data-act="del" data-id="${v.id}" aria-label="Hapus ${esc(v.title||v.vid)}">${ic('trash')}Hapus</button></td>`:'';
+  const actCell = v => mgr?aksiCell(v):'';
   const kp=(l,v,s,d='')=>`<div class="card kpi glass"><div class="l">${l}</div><div class="v num">${v}${d}</div><div class="s">${s}</div></div>`;
   const sc=scaleOf(t), revT=S.set.revTarget*sc, rateT=S.set.rateTarget;
   const rp1=st.rate==null?0:st.rate/rateT*100, rp2=st.rev/revT*100;
@@ -524,16 +526,16 @@ function savedTable(){
   const shown=list.slice(0,S.ui.show);
   if(!S.videos.length) return `<div class="empty">Belum ada data video. Isi formulir di atas, atau <button class="btn soft sm" data-act="restore">Pulihkan data contoh</button></div>`;
   if(!list.length) return `<div class="empty">Tidak ada data yang cocok dengan pencarian.</div>`;
-  const rows=shown.map(v=>{const c=calc(v);return `<tr><td>${tgl(v.date)}</td><td class="mono">${esc(v.vid||'–')}</td><td class="wrap">${esc(v.title||'–')}</td><td class="r num">${durTxt(v.dur)}</td><td>${perLabel(v.per)}</td><td class="r num">${fmt(v.views)}</td><td class="r num">${fmt(v.wt)}</td><td class="r num">${rp(v.rpm)}</td><td class="r num">${rp(v.cost)}</td><td class="r num">${rp(c.rev)}</td><td>${stChip(v,c)}</td></tr>`}).join('');
-  return `<div class="tw"><table><thead><tr><th>Tanggal Upload</th><th>Video ID</th><th>Judul Video</th><th class="r">Durasi</th><th>Periode</th><th class="r">Views</th><th class="r">Watch Time (menit)</th><th class="r">RPM</th><th class="r">Biaya Produksi</th><th class="r">Pendapatan</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
+  const rows=shown.map(v=>{const c=calc(v);return `<tr>${isMgr()?aksiCell(v).replace('class="r" ',''):''}<td>${tgl(v.date)}</td><td class="mono">${esc(v.vid||'–')}</td><td class="wrap">${esc(v.title||'–')}</td><td class="r num">${durTxt(v.dur)}</td><td>${perLabel(v.per)}</td><td class="r num">${fmt(v.views)}</td><td class="r num">${fmt(v.wt)}</td><td class="r num">${rp(v.rpm)}</td><td class="r num">${rp(v.cost)}</td><td class="r num">${rp(c.rev)}</td><td>${stChip(v,c)}</td></tr>`}).join('');
+  return `<div class="tw"><table><thead><tr>${isMgr()?'<th>Aksi</th>':''}<th>Tanggal Upload</th><th>Video ID</th><th>Judul Video</th><th class="r">Durasi</th><th>Periode</th><th class="r">Views</th><th class="r">Watch Time (menit)</th><th class="r">RPM</th><th class="r">Biaya Produksi</th><th class="r">Pendapatan</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
   ${list.length>shown.length?`<div style="margin-top:12px"><button class="btn soft sm" data-act="more">Tampilkan lebih banyak (${list.length-shown.length} lagi)</button></div>`:''}`;
 }
 function inputPage(){
   const f=S.form;
   const inp=(id,l,k,type,ph,extra='')=>`<div><label for="${id}">${l}</label><input class="in" id="${id}" data-f="${k}" type="${type}" placeholder="${ph}" value="${esc(f[k])}" ${extra}></div>`;
   const ed=S.editId!=null;
-  return `<section class="card glass"><div class="head"><h2>${ed?'Ubah Data Video':'Input Data Video'}</h2><span class="note">${isMgr()?'Data tersimpan dapat diubah atau dihapus dari Dashboard':'Data yang sudah disimpan hanya dapat diubah atau dihapus oleh Manajer'}</span></div>
-    ${ed?'<div class="banner">Sedang mengubah data video yang sudah tersimpan. Simpan perubahan atau batalkan untuk kembali ke Dashboard.</div>':''}
+  return `<section class="card glass"><div class="head"><h2>${ed?'Ubah Data Video':'Input Data Video'}</h2><span class="note">${isMgr()?'Data tersimpan dapat diubah atau dihapus lewat tombol Edit/Hapus':'Data yang sudah disimpan hanya dapat diubah atau dihapus oleh Manajer'}</span></div>
+    ${ed?'<div class="banner">Sedang mengubah data video yang sudah tersimpan. Simpan perubahan atau batalkan untuk kembali.</div>':''}
     <div class="banner">Masukkan tanggal upload, Video ID, judul, durasi, views, watch time, dan RPM. Periode diambil dari tanggal upload, biaya produksi dihitung dari durasi, lalu pendapatan dan status dihitung otomatis. Video baru masuk laporan setelah H+7 dari tanggal upload.</div>
     <form id="vidForm" class="form" novalidate>
       ${inp('fDate','Tanggal Upload','date','date','',`max="${todayStr()}"`)}
@@ -692,7 +694,7 @@ function targetPage(){
     <li>Surplus = pendapatan melebihi biaya produksi; Defisit = pendapatan di bawah biaya produksi.</li>
     <li>Video berhasil jika pendapatan ≥ biaya produksi.</li>
     <li>Data baru dihitung di dashboard, evaluasi, dan laporan setelah H+${H_LENGKAP} dari tanggal upload. Sebelum itu statusnya Menunggu Data (H+7).</li>
-    <li>Data video yang sudah disimpan hanya dapat diubah atau dihapus oleh ${ROLE.manager} melalui Dashboard; akun Penulis hanya dapat menambah data. Impor dan ekspor data khusus ${ROLE.manager}. Perubahan rumus biaya hanya berlaku untuk data yang disimpan setelahnya.</li>
+    <li>Data video yang sudah disimpan hanya dapat diubah atau dihapus oleh ${ROLE.manager} melalui Dashboard atau Input Data Video; akun Penulis hanya dapat menambah data. Impor dan ekspor data khusus ${ROLE.manager}. Perubahan rumus biaya hanya berlaku untuk data yang disimpan setelahnya.</li>
     <li>Tingkat keberhasilan = video berhasil ÷ total video × 100%</li>
     <li>Rekap triwulan dan tahunan dihitung kumulatif dari data video.</li>
     <li>Target tingkat keberhasilan dan target pendapatan dipakai untuk garis target di grafik, panel Capaian Target, dan rekomendasi.</li></ul></section>`;
@@ -822,7 +824,7 @@ document.addEventListener('click',e=>{
   if(a==='edit'){
     if(!isMgr()) return;
     const v=S.videos.find(x=>x.id===+b.dataset.id); if(!v) return;
-    S.editId=v.id; S.errs=[]; S.ui.imp=false;
+    S.editId=v.id; S.editFrom=S.page; S.errs=[]; S.ui.imp=false;
     S.form={date:v.date,vid:v.vid||'',title:v.title||'',dm:String(Math.floor(v.dur/60)),ds:String(v.dur%60),views:String(v.views),wt:String(v.wt),rpm:String(v.rpm)};
     S.page='input'; render(); window.scrollTo(0,0); return;
   }
@@ -830,9 +832,9 @@ document.addEventListener('click',e=>{
     if(!isMgr()) return;
     const v=S.videos.find(x=>x.id===+b.dataset.id); if(!v) return;
     if(!confirm(`Hapus video "${v.title||v.vid}" (${tgl(v.date)})? Data yang dihapus tidak dapat dikembalikan.`)) return;
-    S.videos=S.videos.filter(x=>x.id!==v.id); save(); render(); toast('Video dihapus.'); return;
+    S.videos=S.videos.filter(x=>x.id!==v.id); if(S.editId===v.id){ S.editId=null; S.form={...DEF_FORM}; S.errs=[]; } save(); render(); toast('Video dihapus.'); return;
   }
-  if(a==='canceledit'){ S.editId=null; S.form={...DEF_FORM}; S.errs=[]; S.page='dashboard'; render(); window.scrollTo(0,0); return; }
+  if(a==='canceledit'){ S.editId=null; S.form={...DEF_FORM}; S.errs=[]; S.page=S.editFrom||'dashboard'; render(); window.scrollTo(0,0); return; }
   if(a==='restore'){ seedVideos(); save(); render(); toast('Data contoh dipulihkan.'); return; }
   if((a==='imp'||a==='doimp'||a==='copytable')&&!isMgr()) return;
   if(a==='imp'){ S.ui.imp=!S.ui.imp; S.impMsg=''; render(); return; }
@@ -894,7 +896,7 @@ document.addEventListener('submit',e=>{
       const v=S.videos.find(x=>x.id===S.editId);
       if(v){ const cost = d===v.dur ? v.cost : costOf(d);
         Object.assign(v,{date:f.date,per:f.date.slice(0,7),vid:f.vid.trim(),title:f.title.trim(),dur:d,views:Math.round(+f.views),wt:Math.round(+f.wt),rpm:+f.rpm,cost}); save(); }
-      S.editId=null; S.form={...DEF_FORM}; S.page='dashboard'; render(); window.scrollTo(0,0); toast('Perubahan data video disimpan.'); return;
+      S.editId=null; S.form={...DEF_FORM}; S.page=S.editFrom||'dashboard'; render(); window.scrollTo(0,0); toast('Perubahan data video disimpan.'); return;
     }
     const v={id:S.nextId++,date:f.date,per:f.date.slice(0,7),vid:f.vid.trim(),title:f.title.trim(),dur:d,views:Math.round(+f.views),wt:Math.round(+f.wt),rpm:+f.rpm,cost:costOf(d)};
     S.videos.push(v);
