@@ -269,7 +269,7 @@ const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}
 const S = {
   user:null, uname:'', editId:null, page:'dashboard', videos:[], nextId:1, set:{...DEF_SET},
   ui:{dType:'bulanan', dPer:'2026-03', metric:'rate', ePer:'2026-03', eq:'', ef:'all', es:'id', ed:'asc', iq:'', rYear:'2026', rMonth:'2026-01', show:15, dShow:5, confirmAll:false, pw:false, imp:false},
-  form:{...DEF_FORM}, errs:[], loginErr:'', loginF:{u:'',p:''}, copy:'', impTxt:'', impMsg:'', theme:'auto'
+  form:{...DEF_FORM}, errs:[], loginErr:'', loginF:{u:'',p:'',r:''}, copy:'', impTxt:'', impMsg:'', theme:'auto'
 };
 
 /* Biaya produksi = durasi video (detik) × tarif per detik, tanpa biaya pokok */
@@ -381,10 +381,15 @@ function loginView(){
     <h1>Sistem Evaluasi Kinerja Video</h1>
     <p class="sub">Decision Support System untuk pemantauan kinerja video Channel Cetakgol IDN.</p>
     <label for="lu">Username</label>
-    <input class="in" id="lu" data-l="u" value="${esc(f.u)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="contoh: manager atau penulis1">
+    <input class="in" id="lu" data-l="u" value="${esc(f.u)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="manager / penulis1">
     <label for="lp">Password</label>
     <div class="pw"><input class="in" id="lp" data-l="p" type="${S.ui.pw?'text':'password'}" value="${esc(f.p)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
       <button type="button" class="eye" data-act="eye" aria-label="${S.ui.pw?'Sembunyikan':'Tampilkan'} password">${ic(S.ui.pw?'eyeoff':'eye')}</button></div>
+    <label for="lr">Hak Akses</label>
+    <select class="in" id="lr" data-l="r">
+      <option value=""${f.r?'':' selected'} disabled>Pilih hak akses</option>
+      ${Object.entries(ROLE).map(([k,l])=>`<option value="${k}"${f.r===k?' selected':''}>${esc(l)}</option>`).join('')}
+    </select>
     ${S.loginErr?`<div class="err" role="alert">${esc(S.loginErr)}</div>`:''}
     <button class="btn block" type="submit">Login</button>
   </form></div>`;
@@ -875,8 +880,10 @@ document.addEventListener('submit',e=>{
     /* toleran: huruf besar/kecil, spasi, dan "manajer" = "manager" */
     const f=S.loginF, uk=f.u.toLowerCase().replace(/\s+/g,'').replace(/^manajer$/,'manager'), u=USERS[uk];
     if(!f.u.trim()||!f.p){ S.loginErr='Masukkan username dan password.'; render(); return; }
+    if(!f.r){ S.loginErr='Pilih hak akses.'; render(); return; }
     if(!u || u.pw.toLowerCase()!==f.p.trim().toLowerCase()){ S.loginErr='Username atau password salah.'; render(); return; }
-    S.user=u.role; S.uname=u.name; S.editId=null; S.ui.imp=false; S.loginErr=''; S.loginF={u:'',p:''}; S.page='dashboard'; render(); return;
+    if(u.role!==f.r){ S.loginErr=`Akun ini tidak memiliki hak akses ${ROLE[f.r]}.`; render(); return; }
+    S.user=u.role; S.uname=u.name; S.editId=null; S.ui.imp=false; S.loginErr=''; S.loginF={u:'',p:'',r:''}; S.page='dashboard'; render(); return;
   }
   if(id==='vidForm'){
     const f=S.form, er=[], dur=formDur(f);
